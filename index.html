@@ -3,141 +3,193 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
-<title>초성 영화관</title>
+<title>초성 영화관 · 친구들과 하는 영화 초성 퀴즈</title>
+<meta name="description" content="간판에 걸린 초성만 보고 영화 제목을 먼저 맞히는 게임. 방을 만들고 링크만 보내면 친구들이 바로 들어옵니다.">
+<meta name="theme-color" content="#3a0f17">
+<meta property="og:title" content="초성 영화관">
+<meta property="og:description" content="초성만 보고 영화 제목을 먼저 맞히는 게임. 링크만 보내면 친구들이 바로 들어옵니다.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%233a0f17'/%3E%3Ctext x='32' y='47' font-size='40' text-anchor='middle' fill='%23e2ab3b' font-family='sans-serif' font-weight='700'%3E%E3%85%8A%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
 <style>
-/* 레이아웃: 왼쪽은 극장 간판(레터보드)에 초성을 거는 무대, 오른쪽은 관객석(방 링크·닉네임·순위·채팅) */
+/* 디자인 콘셉트: 밤의 단관극장. 벨벳 커튼색 바탕 위에 상아색 프로그램 종이(패널)를 올리고,
+   가운데 간판(레터보드)만 검정·황동으로 힘을 준다. 나머지는 조용하게. */
 :root{
-  --bg:#eceef3; --surface:#ffffff; --ink:#1a1c29; --muted:#636980; --line:#d3d7e2;
-  --curtain:#b0202e; --on-curtain:#ffffff; --marquee:#f0b429;
-  --tile:#1a1c29; --tile-ink:#fff3cf; --tile-open:#f0b429; --tile-open-ink:#1a1c29;
-  --good:#1c7f55; --bad:#bf3030;
+  --velvet:#3a0f17; --velvet-deep:#1f070c; --on-velvet:#f6e9d2; --on-velvet-muted:rgba(246,233,210,.68);
+  --paper:#fbf6ea; --paper-2:#f3ebd9; --field:#fffdf7; --ink:#24161a; --muted:#75655f; --line:#e3d8c3;
+  --brass:#e2ab3b; --brass-ink:#8a5d0c; --curtain:#b3202f; --curtain-deep:#8f1724; --on-curtain:#fff8ec;
+  --board:#17131a; --tile-ink:#fff1c9; --good:#1b7a50; --bad:#b3261e;
+  --shadow:0 22px 44px -26px rgba(8,1,3,.75);
+  --r-lg:18px; --r-md:12px; --r-sm:9px;
   --display:"Black Han Sans","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   --body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
 }
 @media (prefers-color-scheme: dark){ :root{
-  --bg:#11121a; --surface:#1a1c29; --ink:#eceef6; --muted:#979cb3; --line:#2d3043;
-  --curtain:#cf3d4b; --on-curtain:#ffffff; --marquee:#f0b429;
-  --tile:#0a0b11; --tile-ink:#ffe7a3; --tile-open:#f0b429; --tile-open-ink:#16130a;
-  --good:#55c596; --bad:#f2807a; color-scheme:dark } }
+  --paper:#261b1f; --paper-2:#1c1417; --field:#181013; --ink:#f3e8d6; --muted:#ad9c92; --line:#3f2e33;
+  --brass-ink:#e9bb58; --curtain:#c93645; --curtain-deep:#a92735; --good:#58c796; --bad:#f08a80; color-scheme:dark } }
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;padding:20px 16px 32px}
-.wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+html{background:var(--velvet-deep)}
+body{margin:0;min-height:100vh;background:radial-gradient(1100px 520px at 50% -80px,#5c1b28 0%,var(--velvet) 46%,var(--velvet-deep) 100%) no-repeat var(--velvet-deep);
+  color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;padding:22px 16px 28px}
+.wrap{max-width:1140px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+::selection{background:var(--brass);color:#1c1408}
 
-.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
-.top h1{font-family:var(--display);font-weight:400;font-size:28px;line-height:1.1;margin:0;letter-spacing:.01em}
-.top h1 a{color:var(--curtain);text-decoration:none}
-.top p{margin:0;color:var(--muted)}
-.mode{margin-left:auto;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
+/* 머리줄: 벨벳 위의 황동 간판 글씨 */
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;color:var(--on-velvet)}
+.top h1{font-family:var(--display);font-weight:400;font-size:32px;line-height:1;margin:0;letter-spacing:.02em}
+.top h1 a{color:var(--brass);text-decoration:none;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.top p{margin:0;color:var(--on-velvet-muted);font-size:14px}
+.mode{margin-left:auto;font-size:13px;color:var(--on-velvet);display:flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.28);border:1px solid rgba(246,233,210,.14)}
 #viewBtn{display:none}
-.mode::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--muted)}
-.mode[data-m="ok"]::before{background:var(--good)}
-.mode[data-m="warn"]::before{background:var(--marquee)}
-.mode[data-m="bad"]::before{background:var(--bad)}
+.mode::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--on-velvet-muted)}
+.mode[data-m="ok"]::before{background:#58c796}
+.mode[data-m="warn"]::before{background:var(--brass)}
+.mode[data-m="bad"]::before{background:#f08a80}
 
-.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
 @media (max-width:860px){ .grid{grid-template-columns:minmax(0,1fr)} }
 
-.stage{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+.stage{background:var(--paper);border-radius:var(--r-lg);padding:20px;min-width:0;box-shadow:var(--shadow)}
 .game,.lobby{display:flex;flex-direction:column;gap:14px}
-.lobby h2{font-family:var(--display);font-weight:400;font-size:22px;margin:0}
-.lobby p{margin:0;color:var(--muted);max-width:60ch}
+
+/* 대기실 */
+.lobby{gap:16px}
+.lobby h2{font-family:var(--display);font-weight:400;font-size:30px;line-height:1.2;margin:6px 0 0;letter-spacing:.01em}
+.lobby p{margin:0;color:var(--muted);max-width:58ch}
 .lobby .or{font-size:13px;color:var(--muted)}
-.lobby .big{font-size:17px;padding:14px 18px;align-self:flex-start}
+.lobby .tip{font-size:12.5px}
+.lobby .big{font-size:17px;padding:14px 28px;align-self:flex-start}
+.lobby #joinForm{max-width:420px}
+.steps{list-style:none;margin:4px 0 0;padding:16px 0 0;border-top:1px solid var(--line);counter-reset:step;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.steps li{counter-increment:step;font-size:13.5px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+.steps li::before{content:counter(step);font-family:var(--display);font-size:22px;line-height:1;color:var(--brass-ink)}
+.steps b{color:var(--ink);font-weight:600}
+
+/* 문제 머리줄·시계 */
 .meta{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .meta #status{font-weight:600;flex:1;min-width:0}
-#pauseBtn{flex:none;align-self:center;font-size:12.5px;font-weight:500;padding:4px 9px}
+#pauseBtn{flex:none;align-self:center;font-size:12.5px;font-weight:500;padding:4px 10px}
 #pauseBtn[aria-pressed="true"]{border-color:var(--curtain);color:var(--curtain)}
-.ctl{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:4px 0}
-.ctl p{margin:0;color:var(--muted);font-size:14px}
+.ctl{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:6px 0 2px}
+.ctl p{margin:0;color:var(--muted);font-size:14px;max-width:52ch}
 .ctl .row{justify-content:center;flex-wrap:wrap}
-.ctl .big{font-size:17px;padding:13px 30px}
-.meta #clock{display:inline-block;font-family:var(--display);font-size:26px;line-height:1;font-variant-numeric:tabular-nums;color:var(--curtain)}
+.ctl .big{font-size:17px;padding:13px 34px}
+.meta #clock{display:inline-block;font-family:var(--display);font-size:28px;line-height:1;font-variant-numeric:tabular-nums;color:var(--curtain)}
 .meta #clock.hot{color:var(--bad);animation:hot .5s ease-in-out infinite alternate}   /* 마지막 5초 */
 @keyframes hot{to{transform:scale(1.28)}}
-.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
-.bar i{display:block;height:100%;width:100%;background:var(--curtain);transform-origin:left;transition:transform .2s linear}
+.bar{height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--brass);transform-origin:left;transition:transform .2s linear}
 
-.marquee{background:var(--tile);border-radius:10px;padding:12px 14px}
-.bulbs{height:8px;background-image:radial-gradient(circle,var(--marquee) 2.5px,transparent 3.5px);background-size:16px 8px;background-position:center;opacity:.9}
+/* 간판(레터보드): 이 화면에서 유일하게 힘을 준 곳 */
+.marquee{background:linear-gradient(180deg,#261f2b 0%,var(--board) 42%);border-radius:var(--r-md);padding:12px 14px;box-shadow:inset 0 0 0 1px rgba(226,171,59,.32),0 10px 22px -14px rgba(8,1,3,.8)}
+.bulbs{height:8px;background-image:radial-gradient(circle,#fff0bf 1.3px,var(--brass) 2.5px,transparent 3.5px);background-size:16px 8px;background-position:center}
 .board{min-height:132px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 18px;padding:18px 4px}
 .word{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
-.tile{font-family:var(--display);color:var(--tile-ink);border:1.5px solid rgba(255,240,200,.38);
+.tile{font-family:var(--display);color:var(--tile-ink);border:1.5px solid rgba(255,241,201,.34);
   border-radius:6px;display:grid;place-items:center;width:1.5em;height:1.7em;font-size:40px;line-height:1}
 .board[data-size="M"] .tile{font-size:30px}
 .board[data-size="S"] .tile{font-size:22px}
 @media (max-width:520px){ .tile{font-size:30px} .board[data-size="M"] .tile{font-size:22px} .board[data-size="S"] .tile{font-size:17px} }
 .tile.plain{border-color:transparent;width:auto;min-width:.7em;padding:0 .08em}
-.tile.open{background:var(--tile-open);color:var(--tile-open-ink);border-color:var(--tile-open)}
-.tile.done{background:var(--tile-ink);color:var(--tile);border-color:var(--tile-ink)}
-.board .note{color:var(--tile-ink);opacity:.75;font-size:15px;text-align:center}
+.tile.open{background:var(--brass);color:#1c1408;border-color:var(--brass);animation:tilein .26s ease-out}
+.tile.done{background:var(--tile-ink);color:var(--board);border-color:var(--tile-ink);animation:tilein .26s ease-out}
+@keyframes tilein{from{transform:scale(.82);opacity:.4}}
+.board .note{color:var(--tile-ink);opacity:.78;font-size:15px;text-align:center}
 
+/* 힌트 */
 .hints{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px}
-.hints li{border:1px dashed var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
-.hints .hl{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.hints li{border:1px solid var(--line);background:var(--paper-2);border-radius:10px;padding:8px 11px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.hints .hl{font-size:12px;color:var(--muted)}
 .hints .hv{font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.hints li.on{border-style:solid;border-color:var(--marquee);background:rgba(240,180,41,.14)}
+.hints li.on{border-color:var(--brass);background:rgba(226,171,59,.2)}
 .hints li.on .hv{color:var(--ink)}
 
+/* 입력·버튼 */
 .row{display:flex;gap:8px}
-input[type="text"]{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+input[type="text"]{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px}
 input[type="text"]::placeholder{color:var(--muted)}
-button{font:inherit;font-weight:600;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:10px 14px;cursor:pointer;white-space:nowrap}
+input[type="text"]:focus,select:focus,.hrow input[type="number"]:focus{border-color:var(--brass-ink)}
+button{font:inherit;font-weight:600;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:10px 14px;cursor:pointer;white-space:nowrap;transition:background-color .12s,border-color .12s,transform .06s}
+button:hover:not(:disabled){border-color:var(--muted)}
+button:active:not(:disabled){transform:translateY(1px)}
 button.primary{background:var(--curtain);border-color:var(--curtain);color:var(--on-curtain)}
-select{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 8px}
+button.primary:hover:not(:disabled){background:var(--curtain-deep);border-color:var(--curtain-deep)}
+select{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:var(--r-sm);padding:9px 8px}
 select:disabled{opacity:.75}
 #optHints{display:flex;flex-direction:column;gap:5px}
 .hrow{display:flex;align-items:center;gap:6px;font-size:13.5px}
 .hrow label{flex:1;min-width:0;display:flex;align-items:center;gap:7px}
 .hrow .gap{flex:1;min-width:0;color:var(--muted)}
 .hrow input[type="checkbox"]{width:17px;height:17px;margin:0;flex:none;accent-color:var(--curtain)}
-.hrow input[type="number"]{width:62px;flex:none;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 6px;text-align:right}
+.hrow input[type="number"]{width:62px;flex:none;font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:var(--r-sm);padding:5px 6px;text-align:right}
 .hrow input:disabled{opacity:.7}
 .hrow.offrow label,.hrow.offrow input[type="number"]{opacity:.5}
 #optReset{align-self:flex-start;font-size:13px;font-weight:500;padding:6px 10px}
 #sndBtn{align-self:flex-start;font-size:13px;font-weight:500;padding:6px 10px}
 #sndBtn[aria-pressed="false"]{color:var(--muted)}
-#rank .fire{color:var(--curtain);font-size:12.5px;font-weight:600;white-space:nowrap}
 button:disabled,input:disabled{opacity:.55;cursor:not-allowed}
-:focus-visible{outline:2px solid var(--marquee);outline-offset:2px}
+:focus-visible{outline:2px solid var(--curtain);outline-offset:2px}
+.top :focus-visible,.site-foot :focus-visible{outline-color:var(--brass)}
 #chat{font-size:17px;padding:12px 14px}
-@media (prefers-reduced-motion:reduce){ .bar i{transition:none} .meta #clock.hot{animation:none} }
-.result{margin:0;min-height:1.5em;font-weight:500;overflow-wrap:anywhere}
+.result{margin:0;min-height:1.5em;font-weight:600;overflow-wrap:anywhere}
 .result[data-k="good"]{color:var(--good)}
 .foot{margin:0;font-size:12.5px;color:var(--muted)}
 
-aside{display:flex;flex-direction:column;gap:12px;min-width:0}
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
-.panel h2{margin:0;font-size:13px;font-weight:600;color:var(--muted);letter-spacing:.04em}
+/* 옆 패널 */
+aside{display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel{background:var(--paper);border-radius:var(--r-lg);padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0;box-shadow:var(--shadow)}
+.panel h2{margin:0;font-size:14px;font-weight:600}
 .panel .tip{margin:0;font-size:12.5px;color:var(--muted);min-height:1.2em}
-#rank{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;max-height:232px;overflow-y:auto}
-#rank li{display:grid;grid-template-columns:1.8em minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:5px 6px;border-radius:6px}
-#rank li + li{border-top:1px solid var(--line)}
-#rank .no{color:var(--muted);font-variant-numeric:tabular-nums}
+body:not(.inroom) .roomonly{display:none}
+details.panel{display:block}
+details.panel > summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:10px;border-radius:6px}
+details.panel > summary::-webkit-details-marker{display:none}
+details.panel > summary h2{flex:none}
+details.panel > summary .brief{flex:1;min-width:0;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details.panel > summary::after{content:"";flex:none;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:translateY(-3px) rotate(45deg);transition:transform .15s}
+details.panel[open] > summary::after{transform:translateY(1px) rotate(-135deg)}
+.optbody{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+#rank{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;max-height:264px;overflow-y:auto}
+#rank li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 8px;border-radius:10px}
+#rank .no{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;background:var(--paper-2);color:var(--muted)}
+#rank li:first-child .no{background:var(--brass);color:#2a1c03}
 #rank .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #rank li.off .nm{color:var(--muted)}
-#rank .sc{font-family:var(--display);font-size:18px;font-variant-numeric:tabular-nums}
-#rank li.me{background:rgba(240,180,41,.18)}
+#rank .sc{font-family:var(--display);font-size:19px;line-height:1;font-variant-numeric:tabular-nums}
+#rank li.me{background:rgba(226,171,59,.2)}
 #rank li.me .nm::after{content:" (나)";color:var(--muted);font-size:12px}
 #rank li.host .nm::before{content:"호스트 ";color:var(--curtain);font-size:12px;font-weight:600}
+#rank .fire{color:var(--curtain);font-size:12.5px;font-weight:600;white-space:nowrap}
 #rank .empty,#chatList .empty,#hall .empty{color:var(--muted);font-size:13px;display:block;padding:6px}
 #hall{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;max-height:210px;overflow-y:auto}
-#hall li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:5px 6px}
+#hall li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:6px 6px}
 #hall li + li{border-top:1px solid var(--line)}
 #hall .when{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 #hall .nm{font-weight:600;overflow-wrap:anywhere}
-#hall .nm::before{content:"왕 ";color:var(--curtain);font-size:12px}
+#hall .nm::before{content:"왕 ";color:var(--brass-ink);font-size:12px}
 #hall .sc{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
-#chatList{list-style:none;margin:0;padding:10px 12px;height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:10px}
+#chatList,#rank,#hall{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#chatList{list-style:none;margin:0;padding:10px 12px;height:clamp(240px,36vh,400px);overflow-y:auto;display:flex;flex-direction:column;gap:5px;background:var(--paper-2);border:1px solid var(--line);border-radius:var(--r-md)}
 @media (max-width:520px){ #chatList{height:160px} }
 #chatList li{overflow-wrap:anywhere;font-size:14px}
 #chatList .n{font-weight:600;margin-right:6px}
 #chatList li.mine .n{color:var(--curtain)}
 #chatList li.sys{color:var(--muted);font-size:12.5px}
+#chatList li.ok{background:rgba(27,122,80,.12);border-radius:6px;padding:1px 6px;margin:0 -6px}
 #chatList li.ok .x{color:var(--good);font-weight:600}
+
+/* 바닥글: 출처와 후원 안내 (작게) */
+.site-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;color:var(--on-velvet-muted);font-size:12.5px;padding:2px 4px 0}
+.site-foot p{margin:0}
+.donate{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 7px 6px 14px;border-radius:999px;background:rgba(0,0,0,.26);border:1px solid rgba(246,233,210,.14);color:var(--on-velvet)}
+.donate b{font-weight:600;font-variant-numeric:tabular-nums}
+.donate button{padding:5px 12px;font-size:12.5px;font-weight:500;border-radius:999px;background:transparent;border-color:rgba(246,233,210,.32);color:var(--on-velvet)}
+.donate button:hover:not(:disabled){border-color:var(--brass);color:var(--brass)}
+
+@media (prefers-reduced-motion:reduce){ .bar i{transition:none} .meta #clock.hot{animation:none} .tile.open,.tile.done{animation:none} button{transition:none} }
 
 /* ── 휴대폰 화면 ──────────────────────────────────────
    방 안에서는 화면 한 장에 간판·힌트·채팅·입력칸이 다 들어오게 하고(키보드가 올라오면 그만큼 줄어든다),
@@ -145,6 +197,13 @@ aside{display:flex;flex-direction:column;gap:12px;min-width:0}
 @media (max-width:700px){
   body{padding:12px 10px 20px}
   input[type="text"],.hrow input[type="number"],select{font-size:16px}   /* 16px보다 작으면 아이폰이 입력할 때 화면을 확대한다 */
+  .top h1{font-size:26px}
+  .lobby h2{font-size:24px}
+  .steps{grid-template-columns:minmax(0,1fr);gap:10px}
+  .steps li{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;row-gap:1px}
+  .steps li::before{grid-row:1 / span 2}
+  .steps li b,.steps li span{grid-column:2}
+  .stage{padding:16px}
   .hints{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
   .hints li{flex-direction:row;align-items:baseline;justify-content:space-between;gap:8px;padding:5px 9px}
   .hints .hn{display:none}
@@ -156,22 +215,25 @@ aside{display:flex;flex-direction:column;gap:12px;min-width:0}
   .hints.no4 #h5{display:flex}
   .hints .hl{white-space:nowrap}
   .hints .hv{font-size:13.5px;text-align:right}
+  .site-foot{justify-content:center;text-align:center}
+  .donate{justify-content:center;border-radius:16px;padding:9px 12px}
 
   body.inroom{padding:8px}
   body.inroom .wrap{gap:8px}
   body.inroom .top{flex-wrap:nowrap;align-items:center;gap:8px}
   body.inroom .top h1{font-size:19px;white-space:nowrap}
   body.inroom .top p{display:none}
-  body.inroom .mode{display:block;min-width:0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  body.inroom .mode{display:block;min-width:0;font-size:12px;padding:5px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   body.inroom .mode::before{display:inline-block;margin-right:5px}
   body.inroom #viewBtn{display:block;flex:none;font-size:13px;padding:6px 10px}
   body.inroom[data-view="info"] .stage{display:none}
   body.inroom:not([data-view="info"]) aside{display:none}
 
-  html.shell,html.shell body{height:var(--vh,100dvh);overflow:hidden}
+  html.shell,html.shell body{height:var(--vh,100dvh);min-height:0;overflow:hidden}
   html.shell .wrap{height:100%}
+  html.shell .site-foot{display:none}
   html.shell .grid{flex:1;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}
-  html.shell .stage{display:flex;flex-direction:column;min-height:0;padding:10px}
+  html.shell .stage{display:flex;flex-direction:column;min-height:0;padding:10px;border-radius:14px}
   html.shell .game{flex:1;min-height:0;gap:7px;overflow-y:auto}
   html.shell .meta #status{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   html.shell .ctl{gap:7px} html.shell .ctl p{font-size:13px}
@@ -205,7 +267,7 @@ aside{display:flex;flex-direction:column;gap:12px;min-width:0}
 <div class="wrap">
   <header class="top">
     <h1><a href="./" id="home">초성 영화관</a></h1>
-    <p>초성만 보고 영화 제목을 가장 먼저 맞히면 1점</p>
+    <p>초성만 보고 영화 제목을 먼저 맞히는 게임</p>
     <span class="mode" id="mode" data-m="">방에 들어가기 전</span>
     <button id="viewBtn" type="button" hidden aria-pressed="false">순위 · 방 정보</button>
   </header>
@@ -213,16 +275,27 @@ aside{display:flex;flex-direction:column;gap:12px;min-width:0}
   <div class="grid">
     <main class="stage">
       <section class="lobby" id="lobby">
-        <h2>방을 열거나, 받은 코드로 들어가세요</h2>
-        <p>방을 연 사람의 브라우저가 문제 출제와 채점을 맡습니다. 방장이 이 페이지를 열어 둔 동안 게임이 계속 이어지고, 다른 사람은 방 링크만 열면 바로 참가합니다.</p>
+        <div class="marquee" aria-hidden="true">
+          <div class="bulbs"></div>
+          <div class="board" id="demoBoard" data-size="L"></div>
+          <div class="bulbs"></div>
+        </div>
+        <h2>간판에 걸린 초성, 무슨 영화일까요</h2>
+        <p>친구들과 같은 방에 모여 채팅으로 제목을 칩니다. 가장 먼저 맞힌 사람이 1점을 가져가고, 시간이 지날수록 힌트가 하나씩 걸립니다.</p>
         <button class="primary big" id="createBtn" type="button">방 만들기</button>
-        <span class="or">또는 방 코드로 입장</span>
+        <span class="or">초대받았다면 방 코드로 입장</span>
         <form class="row" id="joinForm" autocomplete="off">
           <label class="sr" for="joinCode">방 코드</label>
           <input type="text" id="joinCode" maxlength="6" placeholder="방 코드 6자리 (예: K7M2QX)" autocapitalize="characters">
           <button id="joinBtn" type="submit">입장</button>
         </form>
         <p class="tip" id="lobbyTip"></p>
+        <ol class="steps">
+          <li><b>방을 만들고 링크를 보냅니다</b><span>링크를 연 친구는 가입 없이 바로 들어옵니다.</span></li>
+          <li><b>방장이 시작을 누릅니다</b><span>범위, 난이도, 문제 수, 힌트는 방장이 정합니다.</span></li>
+          <li><b>채팅에 제목을 칩니다</b><span>맞으면 정답, 틀리면 그냥 채팅으로 나갑니다.</span></li>
+        </ol>
+        <p class="tip">방장이 이 페이지를 열어 둔 동안 게임이 이어집니다.</p>
       </section>
 
       <section class="game" id="game" hidden>
@@ -255,13 +328,19 @@ aside{display:flex;flex-direction:column;gap:12px;min-width:0}
           <button class="primary" id="chatBtn" type="submit">보내기</button>
           <button id="skipBtn" type="button" title="모르겠으면 패스에 한 표. 접속한 사람의 과반이 누르면 정답을 공개하고 넘어갑니다.">패스</button>
         </form>
-        <p class="foot" id="foot">채팅에 제목을 쓰면 정답 처리 · 모르면 패스 버튼이나 ㅈㅈ(과반이면 넘어감) · 띄어쓰기와 문장부호는 무시합니다 · 간판에 보이는 숫자·영문은 안 써도 정답 · 부제까지 써야 정답</p>
+        <p class="foot" id="foot">채팅에 제목을 치면 정답입니다. 모르면 패스(또는 ㅈㅈ)를 누르고, 과반이 패스하면 넘어갑니다. 띄어쓰기와 문장부호는 무시하고, 간판에 보이는 숫자·영문은 안 써도 됩니다. 부제까지 써야 정답입니다.</p>
       </section>
     </main>
 
     <aside>
+      <section class="panel roomonly">
+        <h2>순위</h2>
+        <ol id="rank"><li class="empty">방에 들어가면 참가자가 표시됩니다.</li></ol>
+        <p class="tip" id="rankTip"></p>
+      </section>
+
       <section class="panel" id="sharePanel" hidden>
-        <h2>방 링크</h2>
+        <h2>친구 초대</h2>
         <div class="row">
           <label class="sr" for="link">방 링크</label>
           <input type="text" id="link" readonly>
@@ -270,23 +349,25 @@ aside{display:flex;flex-direction:column;gap:12px;min-width:0}
         <p class="tip" id="shareTip">이 링크를 보내면 누구나 바로 참가합니다.</p>
       </section>
 
-      <section class="panel" id="optPanel" hidden>
-        <h2>방 설정</h2>
-        <div class="row">
-          <label class="sr" for="optCat">문제 범위</label>
-          <select id="optCat" disabled></select>
-          <label class="sr" for="optLv">난이도</label>
-          <select id="optLv" disabled></select>
+      <details class="panel" id="optPanel" hidden>
+        <summary><h2>방 설정</h2><span class="brief" id="optBrief"></span></summary>
+        <div class="optbody">
+          <div class="row">
+            <label class="sr" for="optCat">문제 범위</label>
+            <select id="optCat" disabled></select>
+            <label class="sr" for="optLv">난이도</label>
+            <select id="optLv" disabled></select>
+          </div>
+          <div class="row">
+            <label class="sr" for="optN">한 게임 문제 수</label>
+            <select id="optN" disabled></select>
+          </div>
+          <p class="tip" id="optTip">방장만 바꿀 수 있습니다.</p>
+          <div id="optHints" role="group" aria-label="힌트와 시간"></div>
+          <p class="tip" id="optSum"></p>
+          <button id="optReset" type="button" hidden>힌트·시간 기본값으로</button>
         </div>
-        <div class="row">
-          <label class="sr" for="optN">한 게임 문제 수</label>
-          <select id="optN" disabled></select>
-        </div>
-        <p class="tip" id="optTip">방장만 바꿀 수 있습니다.</p>
-        <div id="optHints" role="group" aria-label="힌트와 시간"></div>
-        <p class="tip" id="optSum"></p>
-        <button id="optReset" type="button" hidden>힌트·시간 기본값으로</button>
-      </section>
+      </details>
 
       <section class="panel">
         <h2>내 닉네임</h2>
@@ -299,18 +380,21 @@ aside{display:flex;flex-direction:column;gap:12px;min-width:0}
         <button id="sndBtn" type="button" aria-pressed="true">효과음 켜짐</button>
       </section>
 
-      <section class="panel">
-        <h2>순위 · 이번 구간</h2>
-        <ol id="rank"><li class="empty">방에 들어가면 참가자가 표시됩니다.</li></ol>
-        <p class="tip" id="rankTip"></p>
-      </section>
-
-      <section class="panel">
+      <section class="panel roomonly">
         <h2>명예의 전당</h2>
         <ol id="hall"><li class="empty">30분마다 점수가 초기화되고, 그 시간에 가장 많이 맞힌 사람이 그 시간의 왕으로 남습니다.</li></ol>
       </section>
     </aside>
   </div>
+
+  <footer class="site-foot">
+    <p>개봉 정보 출처: 영화진흥위원회 통합전산망, 네이버 영화</p>
+    <div class="donate" id="donate" hidden>
+      <span>재미있게 하셨다면 개발자에게 커피 한 잔</span>
+      <b id="donateAcct"></b>
+      <button id="donateCopy" type="button">계좌 복사</button>
+    </div>
+  </footer>
 </div>
 
 <script src="peerjs.min.js"></script>
@@ -572,7 +656,7 @@ aside{display:flex;flex-direction:column;gap:12px;min-width:0}
     players[myPid] = { nick: myNick, score: (players[myPid] && players[myPid].score) || 0 };
     enterRoom(); setMode("warn", "방 " + code + " · 방을 여는 중…"); pub = makePub(); render();
     const full = await loadPool();
-    $("foot").textContent = "채팅에 제목을 쓰면 정답 처리 · 모르면 패스 버튼이나 ㅈㅈ(과반이면 넘어감) · 띄어쓰기와 문장부호는 무시합니다 · 간판에 보이는 숫자·영문은 안 써도 정답 · 부제까지 써야 정답 · " + (full ? "문제 " + pool.length.toLocaleString("ko-KR") + "편" : "문제 목록(pool.json)을 불러오지 못해 예시 " + pool.length + "편으로 진행 중");
+    $("foot").textContent = "채팅에 제목을 치면 정답입니다. 모르면 패스(또는 ㅈㅈ)를 누르고, 과반이 패스하면 넘어갑니다. 띄어쓰기와 문장부호는 무시하고, 간판에 보이는 숫자·영문은 안 써도 됩니다. 부제까지 써야 정답입니다. " + (full ? "문제 " + pool.length.toLocaleString("ko-KR") + "편." : "문제 목록(pool.json)을 불러오지 못해 예시 " + pool.length + "편으로 진행 중입니다.");
     setInterval(hostTick, 250); pushPub();   // 문제는 방장이 시작을 눌러야 나간다
     peer = new Peer(PREFIX + code, peerOpts());
     const label = () => setMode("ok", "방 " + code + " · 호스트 · 이 탭을 열어 두는 동안 게임이 이어집니다");
@@ -635,7 +719,7 @@ aside{display:flex;flex-direction:column;gap:12px;min-width:0}
   // ── 화면 ─────────────────────────────────────────────
   function enterRoom(){
     $("lobby").hidden = true; $("game").hidden = false; $("sharePanel").hidden = false;
-    document.body.classList.add("inroom"); $("viewBtn").hidden = false; setView("game");
+    document.body.classList.add("inroom"); $("viewBtn").hidden = false; setView("game"); clearInterval(demoTimer);
     $("optPanel").hidden = false; $("optReset").hidden = role !== "host";
     for (const c of $("optPanel").querySelectorAll("select, input")) c.disabled = role !== "host";
     showOpt(cleanOpt(null));
@@ -667,6 +751,7 @@ aside{display:flex;flex-direction:column;gap:12px;min-width:0}
     o.h.forEach((x, i) => { put($("hOn" + i), x[0], "checked"); put($("hSec" + i), String(x[1]), "value"); $("hOn" + i).closest(".hrow").classList.toggle("offrow", !x[0]); });
     put($("optTail"), String(o.tail), "value"); put($("optRev"), String(o.rev), "value");
     setText($("optTip"), LEVELS[o.lv][2] + (role === "host" ? " 바꾸면 다음 문제부터 적용됩니다." : " 방장만 바꿀 수 있습니다."));
+    setText($("optBrief"), CATS[o.cat][0] + ", " + LEVELS[o.lv][0] + ", " + (o.n ? o.n + "문제" : "계속") + ", 문제당 " + timingOf(o).dur / 1000 + "초");
     setText($("optSum"), "숫자는 앞 단계 뒤에 기다리는 시간(초)입니다. 끈 힌트의 시간은 빠집니다. 문제당 합계 " + timingOf(o).dur / 1000 + "초.");
   }
   function readOpt(){
@@ -827,6 +912,24 @@ aside{display:flex;flex-direction:column;gap:12px;min-width:0}
     location.hash = c;
   });
   window.addEventListener("hashchange", () => location.reload());
+
+  // 대기실 간판: 초성 → 정답을 번갈아 보여 주는 짧은 시연 (움직임 줄이기 설정이면 초성만 걸어 둔다)
+  let demoTimer = null;
+  { const demo = ["기생충", "올드보이", "타이타닉", "이웃집 토토로", "살인의 추억"]; let di = 0, open = false;
+    const show = () => { const b = $("demoBoard"), t = demo[di]; b.textContent = "";
+      for (const w of (open ? t : chosung(t)).split(" ")) { const g = el("span", "word"); for (const ch of Array.from(w)) g.appendChild(el("span", "tile" + (open ? " done" : ""), ch)); b.appendChild(g); } };
+    show();
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) demoTimer = setInterval(() => { if (open) { open = false; di = (di + 1) % demo.length; } else open = true; show(); }, 1900); }
+  // 후원 안내: 같은 폴더에 donate.json({"bank":"은행","account":"계좌번호","holder":"예금주"})이 있을 때만 바닥글에 작게 보인다
+  fetch("donate.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(d => {
+    const acct = d && String(d.account || "").trim().slice(0, 40); if (!acct) return;
+    const bank = String(d.bank || "").trim().slice(0, 20), holder = String(d.holder || "").trim().slice(0, 20);
+    setText($("donateAcct"), (bank ? bank + " " : "") + acct + (holder ? " (" + holder + ")" : "")); $("donate").hidden = false;
+    $("donateCopy").addEventListener("click", async () => { const b = $("donateCopy");
+      try { await navigator.clipboard.writeText(acct); b.textContent = "복사됨"; }
+      catch (e) { const r = document.createRange(); r.selectNodeContents($("donateAcct")); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); b.textContent = "선택됨 · Ctrl+C"; }
+      setTimeout(() => { b.textContent = "계좌 복사"; }, 1800); });
+  }).catch(() => {});
 
   // ── 시작 ─────────────────────────────────────────────
   $("nick").value = myNick;
