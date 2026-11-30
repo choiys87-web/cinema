@@ -63,6 +63,11 @@ body:not(.inroom) .grid{grid-template-columns:minmax(0,1fr)}
 .lobby #joinForm{flex:1;min-width:230px;max-width:340px}
 .lobby .tip{font-size:13px}
 .lobby .tip:empty{display:none}
+.solo-enter{border-top:1px solid var(--line);padding-top:12px;margin-top:2px;display:flex;flex-direction:column;gap:8px}
+.solo-enter h3{margin:0;font-size:13px;font-weight:600;color:var(--muted)}
+.solo-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.solo-opts div{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.solo-opts span{font-size:13px;color:var(--muted);word-break:keep-all}
 .steps{margin:4px 0 0;padding:12px 0 0 1.3em;border-top:1px solid var(--line);color:var(--muted);font-size:13.5px;display:flex;flex-direction:column;gap:3px}
 
 /* 문제 머리줄·시계 */
@@ -137,7 +142,14 @@ aside{display:flex;flex-direction:column;gap:1px;min-width:0;background:var(--li
 .panel h2{margin:0;font-size:13px;font-weight:600;color:var(--muted)}
 .panel .tip{margin:0;font-size:12.5px;color:var(--muted)}
 .panel .tip:empty{display:none}
-body:not(.inroom) .roomonly{display:none}
+body:not(.inroom) .roomonly,body.solo .roomonly,body.solo .nickh,body.solo #nickForm,body.solo #nickTip{display:none}   /* 혼자 할 때는 순위·명예의 전당·닉네임 칸을 감춘다 */
+.stats{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px}
+.stats div{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.stats dt{font-size:12.5px;color:var(--muted)}
+.stats dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+#soloMarks{letter-spacing:.12em;color:var(--ink)}
+body.solo .hints li.can{cursor:pointer}
+body.solo .hints li.can:hover{border-color:var(--muted)}
 details.panel{display:block}
 details.panel > summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:10px;border-radius:4px}
 details.panel > summary::-webkit-details-marker{display:none}
@@ -197,6 +209,8 @@ details.panel[open] > summary::after{transform:translateY(1px) rotate(-135deg)}
   .lobby h2{font-size:20px}
   .lobby #joinForm{max-width:none;flex-basis:100%}
   .lobby .enter .or{display:none}
+  .solo-opts{grid-template-columns:minmax(0,1fr)}
+  .solo-opts div{flex-direction:row;align-items:center;gap:10px}
   .stage{padding:14px}
   .hints{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
   .hints li{flex-direction:row;align-items:baseline;justify-content:space-between;gap:8px;padding:5px 9px}
@@ -283,6 +297,13 @@ details.panel[open] > summary::after{transform:translateY(1px) rotate(-135deg)}
           </form>
         </div>
         <p class="tip" id="lobbyTip"></p>
+        <div class="solo-enter">
+          <h3>혼자 하기</h3>
+          <div class="solo-opts">
+            <div><button id="soloBtn" type="button">도전 모드</button><span id="soloRec">목숨 3개로 어디까지 가는지 겨룹니다.</span></div>
+            <div><button id="dailyBtn" type="button">오늘의 10문제</button><span id="dailyRec">매일 모두에게 같은 10문제가 나옵니다.</span></div>
+          </div>
+        </div>
         <ol class="steps">
           <li>방을 만들고 링크를 보내면, 친구는 가입 없이 바로 들어옵니다.</li>
           <li>범위, 난이도, 문제 수를 고르고 방장이 시작을 누릅니다.</li>
@@ -304,6 +325,7 @@ details.panel[open] > summary::after{transform:translateY(1px) rotate(-135deg)}
           <div class="row">
             <button class="primary big" id="startBtn" type="button" hidden>시작</button>
             <button id="endBtn" type="button" hidden>게임 끝내기</button>
+            <button id="shareBtn" type="button" hidden>결과 복사</button>
           </div>
         </div>
         <ol class="hints" id="hints">
@@ -326,6 +348,18 @@ details.panel[open] > summary::after{transform:translateY(1px) rotate(-135deg)}
     </main>
 
     <aside>
+      <section class="panel" id="soloPanel" hidden>
+        <h2 id="soloTitle">도전 모드</h2>
+        <dl class="stats">
+          <div><dt>점수</dt><dd id="sScore">0</dd></div>
+          <div><dt>연속</dt><dd id="sCombo">0</dd></div>
+          <div><dt>정답</dt><dd id="sCorrect">0</dd></div>
+          <div id="sLivesBox"><dt>목숨</dt><dd id="sLives">3</dd></div>
+        </dl>
+        <p class="tip" id="soloMarks"></p>
+        <p class="tip" id="soloTip"></p>
+      </section>
+
       <section class="panel roomonly">
         <h2>순위</h2>
         <ol id="rank"><li class="empty">방에 들어가면 참가자가 표시됩니다.</li></ol>
@@ -363,7 +397,7 @@ details.panel[open] > summary::after{transform:translateY(1px) rotate(-135deg)}
       </details>
 
       <section class="panel">
-        <h2>내 닉네임</h2>
+        <h2 class="nickh">내 닉네임</h2>
         <form class="row" id="nickForm" autocomplete="off">
           <label class="sr" for="nick">닉네임</label>
           <input type="text" id="nick" maxlength="12" placeholder="닉네임 (최대 12자)">
@@ -713,6 +747,135 @@ details.panel[open] > summary::after{transform:translateY(1px) rotate(-135deg)}
   }
 
   // ── 화면 ─────────────────────────────────────────────
+  // ══ 혼자 하기 ═══════════════════════════════════════
+  // 도전 모드: 목숨 3개로 끝없이 푼다. 힌트를 덜 열수록, 덜 알려진 영화일수록, 연속으로 맞힐수록 점수가 크다. 못 맞히면 목숨이 하나 줄고, 5연속마다 하나 돌아온다.
+  // 오늘의 10문제: 날짜가 같으면 누구에게나 같은 10문제. 목숨 없이 끝까지 풀고 결과를 복사해 나눌 수 있다.
+  const SOLO_COST = [10, 10, 15, 25, 25];   // 힌트(나라·연도·장르·글자·글자 더)를 열 때마다 깎이는 점수. 문제당 100점에서 시작해 최소 10점
+  const SOLO_TIER = [1, 1.5, 2, 3];         // 도전 모드의 등급별 배율 (대중적·보통·마이너·아주 마이너)
+  const SOLO_REVEAL_MS = 3500;              // 정답 공개 시간 (빈 칸 Enter나 다음 버튼으로 건너뛸 수 있다)
+  let solo = null;
+  const fmt = n => Number(n || 0).toLocaleString("ko-KR");
+  const todayKey = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);   // 한국 날짜
+  const readJSON = k => { try { return JSON.parse(ls.get(k) || "null"); } catch (e) { return null; } };
+  function seeded(str){   // 문자열로 씨앗을 준 난수: 같은 날짜면 같은 순서가 나온다
+    let h = 1779033703 ^ str.length; for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+    let a = h >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+  function dailyList(day){   // 대중적인 영화 6편 + 보통 4편을 날짜 씨앗으로 고르고 섞는다
+    const rnd = seeded("cq-daily-" + day), take = (ok, n) => { const ids = []; pool.forEach((q, i) => { if (ok(q)) ids.push(i); }); const out = []; while (out.length < n && ids.length) out.push(ids.splice(Math.floor(rnd() * ids.length), 1)[0]); return out; };
+    const a = take(q => q.k === 1, 6), b = take(q => q.k === 2, 4), out = [];
+    while (a.length || b.length) out.push(a.length && (!b.length || rnd() < 0.6) ? a.shift() : b.shift());
+    for (const i of take(q => true, 30)) { if (out.length >= 10) break; if (out.indexOf(i) < 0) out.push(i); }   // 목록이 작을 때를 대비해 채운다
+    return out;
+  }
+  function soloPick(){   // 문제 번호가 올라갈수록 덜 알려진 영화가 섞인다
+    const s = solo, n = s.no, w = n <= 5 ? [1, 0, 0, 0] : n <= 15 ? [.7, .3, 0, 0] : n <= 30 ? [.4, .45, .15, 0] : [.25, .4, .25, .1];
+    let x = Math.random(), k = 1; for (let i = 0; i < 4; i++) { if (x < w[i]) { k = i + 1; break; } x -= w[i]; }
+    for (const want of [k, 0]) for (let tries = 0; tries < 500; tries++) { const i = Math.floor(Math.random() * pool.length); if (!s.used[i] && (!want || pool[i].k === want)) { s.used[i] = 1; return i; } }
+    return Math.floor(Math.random() * pool.length);
+  }
+  function soloPub(){   // 화면 그리기(render)가 읽는 공개 상태를 혼자 하기용으로 만든다
+    const s = solo, r = s.r, now = Date.now(), base = { code: "", now, players: [], here: 1, hall: [] };
+    if (!r) { pub = Object.assign(base, { ph: pool.length ? "stop" : "load" }); return; }
+    const over = r.done, q = r.q, vals = [q.c, q.y + "년", q.g, r.lh[0], r.lh[1]];
+    pub = Object.assign(base, { ph: over ? (r.win ? "won" : "timeup") : now < r.start ? "wait" : "play", start: r.start, dur: r.dur, hintAt: r.at, next: r.next || r.start, no: s.no, total: s.mode === "daily" ? s.list.length : 0,
+      cho: chosung(q.t), hints: vals.map((v, i) => over || r.shown[i] ? v : null), no5: !r.lh[1], win: r.win ? { pid: myPid, nick: myNick, sec: (r.win.at - r.start) / 1000 } : null,
+      skip: null, passed: r.passed, streak: null, ans: over ? { t: q.t, y: q.y } : null,
+      last: over && (s.mode === "daily" ? s.no >= s.list.length : s.lives <= 0) });
+  }
+  function soloLog(x){ chat.push({ t: Date.now(), x, sys: true }); if (chat.length > KEEP_CHAT) chat.shift(); renderChat(); }
+  function soloStart(){
+    const s = solo; Object.assign(s, { st: "play", r: null, no: 0, score: 0, lives: 3, combo: 0, best: 0, correct: 0, marks: [], used: {}, result: "", newBest: false });
+    if (s.mode === "daily") { s.day = todayKey(); s.list = dailyList(s.day); }
+    chat = []; chatSig = "x"; renderChat(); soloNext();
+  }
+  function soloNext(){
+    const s = solo; if (s.mode === "daily" && s.no >= s.list.length) { soloFinish(); return; }
+    s.no++; const q = pool[s.mode === "daily" ? s.list[s.no - 1] : soloPick()], tm = timingOf(cleanOpt(null));
+    s.r = { q, start: Date.now() + 700, at: tm.at, dur: tm.dur, lh: letterHints(q.t), shown: [false, false, false, false, false], done: false, win: null, passed: false, next: 0 };
+    soloPub();
+  }
+  function soloTick(){
+    const s = solo, r = s && s.r, now = Date.now(); if (!r) return;
+    if (r.done) { if (now >= r.next) { if (s.mode === "run" && s.lives <= 0) soloFinish(); else soloNext(); } return; }
+    const e = now - r.start;
+    r.at.forEach((t, i) => { if (t != null && e >= t && (i < 4 || r.lh[1])) r.shown[i] = true; });   // 시간이 지나면 힌트가 저절로 열린다 (그만큼 점수도 준다)
+    if (e >= r.dur) soloMiss(false); else soloPub();
+  }
+  function soloHint(i){   // 힌트 칸을 눌러 미리 연다. '글자 더'는 '글자'를 연 다음에만
+    const r = solo && solo.r; if (!r || r.done || Date.now() < r.start || !(i >= 0 && i < 5) || r.shown[i]) return;
+    if (i === 4 && (!r.lh[1] || !r.shown[3])) return;
+    r.shown[i] = true; soloPub(); render();
+  }
+  function soloSay(x){
+    const s = solo, r = s.r, now = Date.now(), v = norm(x);
+    const hit = !!(r && !r.done && now >= r.start && v && (isAnswer(v, r.q.ans) || (r.q.ans2 && isAnswer(v, r.q.ans2))));
+    chat.push({ t: now, x, pid: myPid, nick: myNick, ok: hit || undefined }); if (chat.length > KEEP_CHAT) chat.shift();
+    if (hit) {
+      const used = r.shown.filter(Boolean).length, base = Math.max(10, 100 - r.shown.reduce((a, on, i) => a + (on ? SOLO_COST[i] : 0), 0));
+      const pts = Math.round(base * (s.mode === "run" ? SOLO_TIER[r.q.k - 1] : 1)) + Math.min(s.combo, 5) * 10;   // 연속 정답 보너스: 한 번에 10점씩, 최대 50점
+      s.combo++; s.best = Math.max(s.best, s.combo); s.correct++; s.score += pts; s.marks.push(used ? 1 : 2);
+      r.done = true; r.win = { at: now }; r.next = now + SOLO_REVEAL_MS;
+      let note = "정답 · " + r.q.t + " · +" + pts + "점 (" + (used ? "힌트 " + used + "개" : "힌트 없이") + (s.combo >= 2 ? ", " + s.combo + "연속" : "") + ")";
+      if (s.mode === "run" && s.combo % 5 === 0 && s.lives < 3) { s.lives++; note += " · 목숨 +1"; }
+      soloLog(note);
+    } else renderChat();
+    soloPub();
+  }
+  function soloMiss(passed){
+    const s = solo, r = s.r; if (!r || r.done || Date.now() < r.start) return;
+    r.done = true; r.passed = passed; r.next = Date.now() + SOLO_REVEAL_MS; s.combo = 0; s.marks.push(0); if (s.mode === "run") s.lives--;
+    soloLog((passed ? "패스" : "시간 초과") + " · 정답은 " + r.q.t + (s.mode === "run" ? " · 남은 목숨 " + Math.max(0, s.lives) : "")); soloPub();
+  }
+  function soloAdvance(){ const r = solo && solo.r; if (r && r.done) r.next = 0; }
+  function soloFinish(){
+    const s = solo; s.r = null; s.st = "over";
+    if (s.mode === "run") { const b = readJSON("cq-solo-best") || {}; s.newBest = s.score > (b.score || 0);
+      if (s.newBest) ls.set("cq-solo-best", JSON.stringify({ score: s.score, correct: s.correct, combo: s.best }));
+      s.result = "도전 끝 · " + fmt(s.score) + "점 · 정답 " + s.correct + "문제 · 최고 " + s.best + "연속" + (s.newBest ? " · 새 기록" : ""); }
+    else { if (!ls.get("cq-daily-" + s.day)) ls.set("cq-daily-" + s.day, JSON.stringify({ score: s.score, correct: s.correct, marks: s.marks }));
+      s.result = "오늘의 10문제 · " + s.correct + "/" + s.list.length + " · " + fmt(s.score) + "점"; }
+    soloLog(s.result); soloPub();
+  }
+  const soloMarks = m => (m || []).map(x => x === 2 ? "●" : x === 1 ? "◐" : "✕").join("");   // ● 힌트 없이 · ◐ 힌트 보고 · ✕ 못 맞힘
+  function soloShare(){
+    const s = solo, url = location.href.split("#")[0];
+    return s.mode === "daily"
+      ? "초성 영화관 오늘의 10문제 " + Number(s.day.slice(5, 7)) + "/" + Number(s.day.slice(8, 10)) + "\n" + soloMarks(s.marks) + " " + s.correct + "/" + s.list.length + " · " + fmt(s.score) + "점\n" + url + "#daily"
+      : "초성 영화관 도전 모드\n" + fmt(s.score) + "점 · 정답 " + s.correct + "문제 · 최고 " + s.best + "연속\n" + url + "#solo";
+  }
+  function renderSoloPanel(){
+    const s = solo, run = s.mode === "run";
+    setText($("soloTitle"), run ? "도전 모드" : "오늘의 10문제"); setText($("sScore"), fmt(s.score)); setText($("sCombo"), String(s.combo)); setText($("sCorrect"), String(s.correct));
+    $("sLivesBox").hidden = !run; setText($("sLives"), String(Math.max(0, s.lives)));
+    setText($("soloMarks"), run ? "" : soloMarks(s.marks));
+    if (run) { const b = readJSON("cq-solo-best"); setText($("soloTip"), b && b.score ? "최고 기록 " + fmt(b.score) + "점 (정답 " + b.correct + "문제, " + b.combo + "연속)" : "아직 기록이 없습니다."); }
+    else { const d = readJSON("cq-daily-" + todayKey()); setText($("soloTip"), d ? "오늘 첫 기록 " + fmt(d.score) + "점 (" + d.correct + "/10). 다시 풀어도 첫 기록만 남습니다." : "● 힌트 없이, ◐ 힌트 보고, ✕ 못 맞힘"); }
+  }
+  function renderSoloStop(){   // 시작 전과 끝난 뒤의 화면
+    const s = solo, run = s.mode === "run", over = s.st === "over";
+    setText($("status"), over ? "끝" : run ? "도전 모드" : "오늘의 10문제");
+    setText($("clock"), "--"); $("clock").classList.remove("hot"); $("barfill").style.transform = "scaleX(0)"; $("skipBtn").disabled = true; setText($("skipBtn"), "패스"); sndKey = "stop";
+    for (let i = 1; i <= 5; i++) { const li = $("h" + i); li.classList.remove("on", "can"); setText(li.querySelector(".hv"), "대기 중"); }
+    $("hints").classList.remove("no4", "no5");
+    const key = "solo:" + s.st;
+    if (key !== boardKey) { boardKey = key; const b = $("board"); b.textContent = ""; b.dataset.size = "L"; b.removeAttribute("aria-label"); b.appendChild(el("span", "note", over ? "상영이 끝났습니다" : "준비되면 시작을 누르세요")); }
+    const res = $("result"); res.dataset.k = over ? "good" : ""; setText(res, over ? s.result : "");
+    setText($("ctlText"), over ? (run ? "다시 하면 1번 문제부터 새로 시작합니다" : "내일 새 문제가 나옵니다")
+      : run ? "목숨 3개. 힌트를 덜 열고, 연속으로 맞힐수록 점수가 큽니다" : "오늘 모두에게 같은 10문제가 나옵니다. 힌트를 덜 열수록 점수가 큽니다");
+    const sb = $("startBtn"); sb.hidden = false; setText(sb, over ? "다시 하기" : "시작");
+    const eb = $("endBtn"); eb.hidden = false; setText(eb, "나가기"); $("shareBtn").hidden = !over;
+  }
+  async function startSolo(mode){
+    role = "solo"; solo = { mode, st: "idle", r: null, no: 0, score: 0, lives: 3, combo: 0, best: 0, correct: 0, marks: [], used: {}, result: "" };
+    document.body.classList.add("solo"); enterRoom(); $("sharePanel").hidden = true; $("optPanel").hidden = true; $("soloPanel").hidden = false;
+    setMode("ok", mode === "daily" ? "혼자 하기 · 오늘의 10문제" : "혼자 하기 · 도전 모드");
+    $("chat").placeholder = "제목 입력";
+    $("foot").textContent = "힌트 칸을 누르면 바로 열리고, 열수록 점수가 줄어듭니다. 빈 칸에서 Enter를 누르면 다음 문제로 넘어갑니다. 띄어쓰기와 문장부호는 안 봅니다.";
+    pub = { ph: "load", players: [], hall: [] }; render();
+    await loadPool(); soloPub(); setInterval(soloTick, 200);
+  }
+
   function enterRoom(){
     $("lobby").hidden = true; $("game").hidden = false; $("sharePanel").hidden = false;
     document.body.classList.add("inroom"); $("viewBtn").hidden = false; setView("game"); clearInterval(demoTimer);
@@ -725,7 +888,7 @@ details.panel[open] > summary::after{transform:translateY(1px) rotate(-135deg)}
   // 휴대폰: 게임 화면 ↔ 순위·방 정보 화면
   function setView(v){
     document.body.dataset.view = v; document.documentElement.classList.toggle("shell", v === "game");
-    const b = $("viewBtn"); b.textContent = v === "game" ? "순위 · 방 정보" : "게임으로"; b.setAttribute("aria-pressed", v === "info" ? "true" : "false");
+    const b = $("viewBtn"); b.textContent = v === "game" ? (role === "solo" ? "점수 · 기록" : "순위 · 방 정보") : "게임으로"; b.setAttribute("aria-pressed", v === "info" ? "true" : "false");
     window.scrollTo(0, 0); fitScreen();
   }
   // 실제로 보이는 높이(키보드를 뺀 높이)에 화면을 맞춘다
@@ -738,7 +901,8 @@ details.panel[open] > summary::after{transform:translateY(1px) rotate(-135deg)}
   }
   function hintRow(id, val, shown, at, el_, ph){   // at이 null이면 방장이 꺼 둔 힌트
     const li = $(id), on = val != null; li.classList.toggle("on", on);
-    setText(li.querySelector(".hv"), on ? shown : at == null ? "꺼짐" : ph === "play" ? Math.max(1, Math.ceil((at - el_) / 1000)) + "초 뒤 공개" : "대기 중");
+    const i = Number(id.slice(1)) - 1, can = role === "solo" && !on && ph === "play" && (i < 4 || $("h4").classList.contains("on")); li.classList.toggle("can", can);
+    setText(li.querySelector(".hv"), on ? shown : at == null ? "꺼짐" : ph !== "play" ? "대기 중" : can ? "열기 −" + SOLO_COST[i] + "점" : Math.max(1, Math.ceil((at - el_) / 1000)) + "초 뒤 공개");
   }
   // 방 설정 칸에 값을 채운다 / 칸에서 값을 읽는다
   function showOpt(o){
@@ -777,22 +941,24 @@ details.panel[open] > summary::after{transform:translateY(1px) rotate(-135deg)}
     if (p.slotEnd) { const sec = Math.max(0, Math.ceil((p.slotEnd - now) / 1000)); setText($("rankTip"), hm(p.slotEnd) + "에 점수 초기화 · " + Math.floor(sec / 60) + ":" + pad2(sec % 60) + " 남음"); }
     if (p.opt && !optDirty) showOpt(cleanOpt(p.opt));   // 방 설정 칸을 방장 쪽 값에 맞춘다 (방장이 고치는 중에는 덮어쓰지 않는다)
     if (p.ph === "load") { setText($("status"), "문제를 불러오는 중"); return; }
-    const g = p.game || { st: "run", done: 0 }, total = p.opt && p.opt.n ? p.opt.n : 0, stopped = p.ph === "stop";
+    const g = p.game || { st: "run", done: 0 }, total = p.total || (p.opt && p.opt.n ? p.opt.n : 0), stopped = p.ph === "stop";
+    if (role === "solo") renderSoloPanel();
     $("ctl").hidden = !stopped; const pb = $("pauseBtn"); pb.hidden = !(role === "host" && !stopped && g.st === "run");
     setText(pb, g.req ? "일시정지 취소" : "일시정지"); pb.setAttribute("aria-pressed", g.req ? "true" : "false");
-    if (stopped) { renderStop(p, g, total); return; }
+    if (stopped) { if (role === "solo") renderSoloStop(); else renderStop(p, g, total); return; }
+    $("shareBtn").hidden = true;
     // 호스트가 보낸 단계와 시계가 살짝 어긋나도 화면은 시간 기준으로 자연스럽게 넘긴다
     const ph = p.ph === "play" && now >= p.start + p.dur ? "timeup" : p.ph === "wait" && now >= p.start ? "play" : p.ph;
     const over = ph === "won" || ph === "timeup", el_ = now - p.start;
     const left = Math.max(0, Math.ceil(((ph === "play" ? p.start + p.dur : ph === "wait" ? p.start : p.next) - now) / 1000));
     setText($("clock"), String(left)); $("clock").classList.toggle("hot", ph === "play" && left <= 5);
-    $("skipBtn").disabled = ph !== "play";
+    $("skipBtn").disabled = role === "solo" ? ph === "wait" : ph !== "play"; setText($("skipBtn"), role === "solo" && over ? "다음" : "패스");
     // 단계가 바뀌는 순간에만 효과음 (방에 막 들어온 순간은 건너뛴다)
     const sk = p.start + ":" + ph;
     if (sk !== sndKey) { const first = !sndKey; sndKey = sk;
       if (!first) { if (ph === "won") tone(p.win && p.win.pid === myPid ? SND.mine : SND.other); else if (ph === "timeup") tone(SND.out); else if (ph === "play") tone(SND.next); } }
     $("barfill").style.transform = "scaleX(" + (ph === "play" ? Math.max(0, 1 - el_ / p.dur) : ph === "wait" ? 1 : 0) + ")";
-    setText($("status"), ph === "wait" ? "다음 문제 준비 중" : ph === "play" ? p.no + (total ? "/" + total : "") + "번째 문제 · " + (g.req ? "이 문제까지만 하고 멈춥니다" : "이 영화의 제목은?") : "정답 공개");
+    setText($("status"), ph === "wait" ? "다음 문제 준비 중" : ph !== "play" ? "정답 공개" : p.no + (total ? "/" + total : "") + "번째 문제 · " + (role === "solo" ? fmt(solo.score) + "점" + (solo.mode === "run" ? " · 목숨 " + solo.lives : "") : g.req ? "이 문제까지만 하고 멈춥니다" : "이 영화의 제목은?"));
     hintRow("h1", p.hints[0], p.hints[0], p.hintAt[0], el_, ph);
     hintRow("h2", p.hints[1], p.hints[1], p.hintAt[1], el_, ph);
     hintRow("h3", p.hints[2], p.hints[2], p.hintAt[2], el_, ph);
@@ -814,7 +980,7 @@ details.panel[open] > summary::after{transform:translateY(1px) rotate(-135deg)}
         b.setAttribute("aria-label", str);
       }
     }
-    const res = $("result"), tail = p.ans ? " · 정답: " + p.ans.t + " (" + p.ans.y + ") · 다음 문제 " + left + "초" : "";
+    const res = $("result"), tail = p.ans ? " · 정답: " + p.ans.t + " (" + p.ans.y + ") · " + (p.last ? "결과" : "다음 문제") + " " + left + "초" : "";
     if (ph === "won" && p.win) { res.dataset.k = "good"; setText(res, (p.win.pid === myPid ? "정답입니다! " : p.win.nick + " 님이 ") + p.win.sec.toFixed(1) + "초 만에 맞혔습니다" + tail); }
     else if (ph === "timeup") { res.dataset.k = ""; setText(res, (p.passed ? "패스" : "시간 초과") + tail); }
     else if (ph === "play" && p.skip && p.skip.n > 0) { res.dataset.k = ""; setText(res, "패스 투표 " + p.skip.n + "/" + p.skip.need + " · 과반이 패스하면 정답을 공개하고 넘어갑니다"); }
@@ -845,7 +1011,7 @@ details.panel[open] > summary::after{transform:translateY(1px) rotate(-135deg)}
   function renderChat(){
     const last = chat[chat.length - 1], sig = chat.length + ":" + (last ? last.t + ":" + last.x : ""); if (sig === chatSig) return; chatSig = sig;
     const ul = $("chatList"), stick = ul.scrollHeight - ul.scrollTop - ul.clientHeight < 40; ul.textContent = "";
-    if (!chat.length) { ul.appendChild(el("li", "empty", "아직 대화가 없습니다. 여기에 영화 제목을 쓰면 정답으로 처리됩니다.")); return; }
+    if (!chat.length) { ul.appendChild(el("li", "empty", role === "solo" ? "제목을 입력하면 여기에 기록이 남습니다." : "아직 대화가 없습니다. 여기에 영화 제목을 쓰면 정답으로 처리됩니다.")); return; }
     for (const m of chat) { if (!m || typeof m.x !== "string") continue; const li = el("li", m.sys ? "sys" : (m.pid === myPid ? "mine" : "") + (m.ok ? " ok" : ""));
       if (m.sys) li.textContent = m.x; else { li.appendChild(el("b", "n", String(m.nick || "관객"))); li.appendChild(el("span", "x", m.x)); } ul.appendChild(li); }
     if (stick) ul.scrollTop = ul.scrollHeight;
@@ -860,14 +1026,17 @@ details.panel[open] > summary::after{transform:translateY(1px) rotate(-135deg)}
   });
   $("chatForm").addEventListener("submit", e => {
     e.preventDefault(); const inp = $("chat"), x = inp.value.trim().slice(0, 200), now = Date.now();
+    if (role === "solo" && !x) { soloAdvance(); return; }   // 빈 칸에서 Enter: 정답 공개를 기다리지 않고 다음 문제로
     if (!x || !role || now - lastChatAt < 250) return; lastChatAt = now;
-    if (role === "host") { say(myPid, x); inp.value = ""; } else if (send({ t:"chat", x })) inp.value = "";
+    if (role === "solo") { soloSay(x); inp.value = ""; }
+    else if (role === "host") { say(myPid, x); inp.value = ""; } else if (send({ t:"chat", x })) inp.value = "";
     const ul = $("chatList"); ul.scrollTop = ul.scrollHeight;
     inp.focus();   // 보내기 버튼을 눌러도 키보드가 내려가지 않게
   });
   $("chatBtn").addEventListener("pointerdown", e => e.preventDefault());   // 버튼이 입력칸의 포커스를 가져가지 않게
   $("skipBtn").addEventListener("pointerdown", e => e.preventDefault());
-  $("skipBtn").addEventListener("click", () => { if (role === "host") voteSkip(myPid); else if (role === "guest") send({ t:"skip" }); });
+  $("skipBtn").addEventListener("click", () => { if (role === "host") voteSkip(myPid); else if (role === "guest") send({ t:"skip" }); else if (role === "solo") { if (solo.r && solo.r.done) soloAdvance(); else soloMiss(true); } });
+  $("hints").addEventListener("click", e => { const li = role === "solo" && e.target.closest("li"); if (li) soloHint(Number(li.id.slice(1)) - 1); });   // 혼자 하기: 힌트 칸을 누르면 바로 열린다
   // 방 설정 (방장만)
   for (const [id, table] of [["optCat", CATS], ["optLv", LEVELS]]) { const sel = $(id);
     for (const k of Object.keys(table)) { const o = document.createElement("option"); o.value = k; o.textContent = (id === "optCat" ? "범위: " : "난이도: ") + table[k][0]; sel.appendChild(o); }
@@ -886,8 +1055,13 @@ details.panel[open] > summary::after{transform:translateY(1px) rotate(-135deg)}
   $("optReset").addEventListener("click", () => { if (role !== "host") return; clearTimeout(optTimer); optDirty = false; const o = cleanOpt({ cat: $("optCat").value, lv: $("optLv").value, n: $("optN").value }); setOpt(o); showOpt(o); });
   for (const n of COUNTS) { const o = document.createElement("option"); o.value = String(n); o.textContent = "문제 수: " + (n ? n + "문제" : "끊김없이 계속"); $("optN").appendChild(o); }
   // 방장의 진행 버튼
-  $("startBtn").addEventListener("click", () => { if (role === "host") startGame(); });
-  $("endBtn").addEventListener("click", () => { if (role === "host") endGame(); });
+  $("startBtn").addEventListener("click", () => { if (role === "host") startGame(); else if (role === "solo") soloStart(); });
+  $("endBtn").addEventListener("click", () => { if (role === "host") endGame(); else if (role === "solo") location.hash = ""; });
+  $("shareBtn").addEventListener("click", async () => { if (role !== "solo") return; const b = $("shareBtn");
+    try { await navigator.clipboard.writeText(soloShare()); b.textContent = "복사됨"; } catch (e) { b.textContent = "복사 실패"; }
+    setTimeout(() => { b.textContent = "결과 복사"; }, 1800); });
+  $("soloBtn").addEventListener("click", () => { location.hash = "solo"; });
+  $("dailyBtn").addEventListener("click", () => { location.hash = "daily"; });
   $("pauseBtn").addEventListener("pointerdown", e => e.preventDefault());
   $("pauseBtn").addEventListener("click", () => { if (role === "host") togglePause(); });
   // 효과음 켜고 끄기 + 첫 클릭·키 입력 때 소리 낼 준비 (브라우저는 사용자 동작 뒤에만 소리를 허용한다)
@@ -935,6 +1109,11 @@ details.panel[open] > summary::after{transform:translateY(1px) rotate(-135deg)}
 
   // ── 시작 ─────────────────────────────────────────────
   $("nick").value = myNick;
+  { const b = readJSON("cq-solo-best"), d = readJSON("cq-daily-" + todayKey());   // 대기실에 내 기록을 보여 준다
+    if (b && b.score) setText($("soloRec"), "내 최고 기록 " + fmt(b.score) + "점");
+    if (d) setText($("dailyRec"), "오늘 " + fmt(d.score) + "점 (" + d.correct + "/10) 완료"); }
+  const h0 = location.hash.replace(/^#/, "").toLowerCase();
+  if (h0 === "solo" || h0 === "daily") { startSolo(h0 === "daily" ? "daily" : "run"); return; }
   if (typeof Peer === "undefined") { $("lobbyTip").textContent = "연결 라이브러리(peerjs.min.js)를 불러오지 못했습니다. index.html과 같은 폴더에 있는지 확인하세요."; $("createBtn").disabled = $("joinBtn").disabled = true; return; }
   const h = location.hash.replace(/^#/, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (h.length === 6) { code = h; if (ls.get("cq-host-" + code)) startHost(); else startGuest(); }
