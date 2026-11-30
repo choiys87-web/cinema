@@ -36,6 +36,7 @@ body{margin:0;min-height:100vh;background:radial-gradient(1100px 520px at 50% -8
 .wrap{max-width:1140px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 ::selection{background:var(--brass);color:#1c1408}
+.lobby p,.steps,.ctl p,.panel .tip,.foot,.site-foot p,.donate-box .thanks{word-break:keep-all}   /* 안내 문장은 낱말 중간에서 끊지 않는다 */
 
 /* 머리줄: 벨벳 위의 황동 간판 글씨 */
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;color:var(--on-velvet)}
@@ -184,10 +185,13 @@ details.panel[open] > summary::after{transform:translateY(1px) rotate(-135deg)}
 /* 바닥글: 출처와 후원 안내 (작게) */
 .site-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;color:var(--on-velvet-muted);font-size:12.5px;padding:2px 4px 0}
 .site-foot p{margin:0}
-.donate{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 7px 6px 14px;border-radius:999px;background:rgba(0,0,0,.26);border:1px solid rgba(246,233,210,.14);color:var(--on-velvet)}
-.donate b{font-weight:600;font-variant-numeric:tabular-nums}
-.donate button{padding:5px 12px;font-size:12.5px;font-weight:500;border-radius:999px;background:transparent;border-color:rgba(246,233,210,.32);color:var(--on-velvet)}
-.donate button:hover:not(:disabled){border-color:var(--brass);color:var(--brass)}
+.donate{position:relative}
+#donateToggle{padding:7px 14px;font-size:12.5px;font-weight:500;border-radius:999px;background:rgba(0,0,0,.26);border-color:rgba(246,233,210,.16);color:var(--on-velvet)}
+#donateToggle:hover,#donateToggle[aria-expanded="true"]{border-color:var(--brass);color:var(--brass)}
+.donate-box{position:absolute;right:0;bottom:calc(100% + 8px);z-index:5;width:max-content;max-width:min(340px,86vw);display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:var(--r-md);background:var(--paper);color:var(--ink);box-shadow:var(--shadow),0 0 0 1px var(--line);text-align:left}   /* 버튼 위로 펼쳐지는 작은 카드 */
+.donate-box .thanks{margin:0;font-size:13px;color:var(--muted)}
+.donate-box b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.donate-box button{align-self:flex-start;padding:7px 12px;font-size:13px}
 
 @media (prefers-reduced-motion:reduce){ .bar i{transition:none} .meta #clock.hot{animation:none} .tile.open,.tile.done{animation:none} button{transition:none} }
 
@@ -216,7 +220,9 @@ details.panel[open] > summary::after{transform:translateY(1px) rotate(-135deg)}
   .hints .hl{white-space:nowrap}
   .hints .hv{font-size:13.5px;text-align:right}
   .site-foot{justify-content:center;text-align:center}
-  .donate{justify-content:center;border-radius:16px;padding:9px 12px}
+  .donate{display:flex;flex-direction:column;align-items:center}
+  .donate-box{position:static;order:-1;margin-bottom:8px;width:auto;max-width:none;align-items:center;text-align:center}
+  .donate-box button{align-self:center}
 
   body.inroom{padding:8px}
   body.inroom .wrap{gap:8px}
@@ -390,9 +396,12 @@ details.panel[open] > summary::after{transform:translateY(1px) rotate(-135deg)}
   <footer class="site-foot">
     <p>개봉 정보 출처: 영화진흥위원회 통합전산망, 네이버 영화</p>
     <div class="donate" id="donate" hidden>
-      <span>재미있게 하셨다면 개발자에게 커피 한 잔</span>
-      <b id="donateAcct"></b>
-      <button id="donateCopy" type="button">계좌 복사</button>
+      <button id="donateToggle" type="button" aria-expanded="false" aria-controls="donateBox">재미있게 하셨다면 개발자에게 커피 한 잔</button>
+      <div class="donate-box" id="donateBox" hidden>
+        <p class="thanks">고맙습니다. 보내 주신 마음으로 더 재미있게 만들겠습니다.</p>
+        <b id="donateAcct"></b>
+        <button id="donateCopy" type="button">계좌 복사</button>
+      </div>
     </div>
   </footer>
 </div>
@@ -920,11 +929,16 @@ details.panel[open] > summary::after{transform:translateY(1px) rotate(-135deg)}
       for (const w of (open ? t : chosung(t)).split(" ")) { const g = el("span", "word"); for (const ch of Array.from(w)) g.appendChild(el("span", "tile" + (open ? " done" : ""), ch)); b.appendChild(g); } };
     show();
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) demoTimer = setInterval(() => { if (open) { open = false; di = (di + 1) % demo.length; } else open = true; show(); }, 1900); }
-  // 후원 안내: 같은 폴더에 donate.json({"bank":"은행","account":"계좌번호","holder":"예금주"})이 있을 때만 바닥글에 작게 보인다
+  // 후원 안내: 같은 폴더에 donate.json({"bank":"은행","account":"계좌번호","holder":"예금주"})이 있을 때만 바닥글에 한 줄 버튼이 보이고, 누르면 계좌가 펼쳐진다
   fetch("donate.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(d => {
     const acct = d && String(d.account || "").trim().slice(0, 40); if (!acct) return;
     const bank = String(d.bank || "").trim().slice(0, 20), holder = String(d.holder || "").trim().slice(0, 20);
     setText($("donateAcct"), (bank ? bank + " " : "") + acct + (holder ? " (" + holder + ")" : "")); $("donate").hidden = false;
+    const tg = $("donateToggle"), box = $("donateBox");
+    const openBox = on => { box.hidden = !on; tg.setAttribute("aria-expanded", on ? "true" : "false"); };
+    tg.addEventListener("click", () => openBox(box.hidden));
+    document.addEventListener("click", e => { if (!box.hidden && !$("donate").contains(e.target)) openBox(false); });   // 바깥을 누르면 접는다
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && !box.hidden) { openBox(false); tg.focus(); } });
     $("donateCopy").addEventListener("click", async () => { const b = $("donateCopy");
       try { await navigator.clipboard.writeText(acct); b.textContent = "복사됨"; }
       catch (e) { const r = document.createRange(); r.selectNodeContents($("donateAcct")); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); b.textContent = "선택됨 · Ctrl+C"; }
