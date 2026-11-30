@@ -870,7 +870,7 @@ details.panel[open] > summary::after{transform:translateY(1px) rotate(-135deg)}
     role = "solo"; solo = { mode, st: "idle", r: null, no: 0, score: 0, lives: 3, combo: 0, best: 0, correct: 0, marks: [], used: {}, result: "" };
     document.body.classList.add("solo"); enterRoom(); $("sharePanel").hidden = true; $("optPanel").hidden = true; $("soloPanel").hidden = false;
     setMode("ok", mode === "daily" ? "혼자 하기 · 오늘의 10문제" : "혼자 하기 · 도전 모드");
-    $("chat").placeholder = "제목 입력";
+    $("chat").placeholder = "제목 입력"; renderChat();
     $("foot").textContent = "힌트 칸을 누르면 바로 열리고, 열수록 점수가 줄어듭니다. 빈 칸에서 Enter를 누르면 다음 문제로 넘어갑니다. 띄어쓰기와 문장부호는 안 봅니다.";
     pub = { ph: "load", players: [], hall: [] }; render();
     await loadPool(); soloPub(); setInterval(soloTick, 200);
