@@ -183,12 +183,13 @@ details.panel[open] > summary::after{transform:translateY(1px) rotate(-135deg)}
 #chatList li.ok .x{color:var(--good);font-weight:600}
 
 /* 바닥글: 출처와 후원 안내 (작게) */
-.site-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;color:var(--on-velvet-muted);font-size:12.5px;padding:2px 4px 0}
+.site-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 14px;color:var(--on-velvet-muted);font-size:12.5px;padding:2px 4px 0}   /* 가운데 한 줄: 출처 | 후원 링크 */
 .site-foot p{margin:0}
-.donate{position:relative}
-#donateToggle{padding:7px 14px;font-size:12.5px;font-weight:500;border-radius:999px;background:rgba(0,0,0,.26);border-color:rgba(246,233,210,.16);color:var(--on-velvet)}
-#donateToggle:hover,#donateToggle[aria-expanded="true"]{border-color:var(--brass);color:var(--brass)}
-.donate-box{position:absolute;right:0;bottom:calc(100% + 8px);z-index:5;width:max-content;max-width:min(340px,86vw);display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:var(--r-md);background:var(--paper);color:var(--ink);box-shadow:var(--shadow),0 0 0 1px var(--line);text-align:left}   /* 버튼 위로 펼쳐지는 작은 카드 */
+.donate{position:relative;padding-left:14px;border-left:1px solid rgba(246,233,210,.22)}
+#donateToggle{padding:2px 0;font-size:12.5px;font-weight:400;border:0;border-radius:4px;background:none;color:var(--on-velvet-muted);text-decoration:underline;text-decoration-color:rgba(246,233,210,.32);text-underline-offset:3px}   /* 버튼 모양 대신 조용한 글자 링크 */
+#donateToggle:hover,#donateToggle[aria-expanded="true"]{color:var(--brass);text-decoration-color:var(--brass)}
+#donateToggle:active{transform:none}
+.donate-box{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 10px);z-index:5;width:max-content;max-width:min(340px,86vw);display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:var(--r-md);background:var(--paper);color:var(--ink);box-shadow:var(--shadow),0 0 0 1px var(--line);text-align:left}   /* 버튼 위로 펼쳐지는 작은 카드 */
 .donate-box .thanks{margin:0;font-size:13px;color:var(--muted)}
 .donate-box b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
 .donate-box button{align-self:flex-start;padding:7px 12px;font-size:13px}
@@ -220,8 +221,8 @@ details.panel[open] > summary::after{transform:translateY(1px) rotate(-135deg)}
   .hints .hl{white-space:nowrap}
   .hints .hv{font-size:13.5px;text-align:right}
   .site-foot{justify-content:center;text-align:center}
-  .donate{display:flex;flex-direction:column;align-items:center}
-  .donate-box{position:static;order:-1;margin-bottom:8px;width:auto;max-width:none;align-items:center;text-align:center}
+  .donate{display:flex;flex-direction:column;align-items:center;padding-left:0;border-left:0;flex-basis:100%}
+  .donate-box{position:static;transform:none;order:-1;margin:6px 0 8px;width:auto;max-width:none;align-items:center;text-align:center}
   .donate-box button{align-self:center}
 
   body.inroom{padding:8px}
