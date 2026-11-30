@@ -320,13 +320,13 @@ aside{display:flex;flex-direction:column;gap:12px;min-width:0}
   const Q_MS = 40000;                     // 문제당 제한 시간 (기본값. 방장이 방 설정에서 바꿀 수 있다)
   const HINT_AT = [6000, 12000, 18000, 25000, 32000];  // 힌트 1~5(나라·연도·장르·글자 일부·글자 더) 공개 시점 (기본값)
   const REVEAL_MS = 6000;                 // 정답 공개 후 다음 문제까지 (기본값)
-  const PICK = [1, 0.3, 0.04];            // 한 바퀴에 넣는 비율: 대중적인 영화는 전부, 보통은 30%, 마이너는 4%만 (pool.json의 등급 1·2·3)
+  const PICK = [1, 0.3, 0.04, 0.01];      // 한 바퀴에 넣는 비율: 대중적인 영화는 전부, 보통은 30%, 마이너는 4%, 아주 마이너는 1%만 (pool.json의 등급 1·2·3·4)
   const REVEAL = [0.3, 0.7];              // 글자 힌트로 보여 주는 한글 글자 비율: 4단계 약 30%, 5단계 최대 70%
   const SLOT_MS = 30 * 60 * 1000;         // 명예의 전당 구간 길이: 이 시간마다 점수를 초기화하고 왕을 기록한다
   const KEEP_HALL = 24;                   // 명예의 전당에 남기는 구간 수
-  // 방 설정(방장이 고른다): 문제 범위와 난이도. 난이도는 등급 1·2·3(대중적·보통·마이너)을 한 바퀴에 넣는 비율이다.
+  // 방 설정(방장이 고른다): 문제 범위와 난이도. 난이도는 등급 1·2·3·4(대중적·보통·마이너·아주 마이너)를 한 바퀴에 넣는 비율이다.
   const CATS = { all: ["전체", q => true], kr: ["한국 영화", q => q.c === "한국"], world: ["외국 영화", q => q.c !== "한국"], ani: ["애니메이션", q => q.g === "애니메이션"] };
-  const LEVELS = { easy: ["쉬움", [1, 0, 0], "유명한 영화만 나옵니다."], normal: ["보통", PICK, "마이너한 영화는 드물게 나옵니다."], hard: ["어려움", [1, 1, 1], "마이너한 영화도 똑같이 나옵니다."] };
+  const LEVELS = { easy: ["쉬움", [1, 0, 0, 0], "유명한 영화만 나옵니다."], normal: ["보통", PICK, "마이너한 영화는 드물게 나옵니다."], hard: ["어려움", [1, 1, 1, 1], "처음 듣는 마이너한 영화까지 똑같이 나옵니다."] };
   // 힌트·시간 설정: 힌트마다 켜기/끄기와 "앞 단계 뒤 몇 초"(h), 마지막 힌트 뒤 남는 시간(tail), 정답 공개 시간(rev). 단위는 초.
   const COUNTS = [0, 10, 20, 30, 50, 100];   // 한 게임 문제 수 선택지 (0 = 끊김없이 계속)
   const HINT_NAMES = ["나라", "연도", "장르", "글자 일부", "글자 더"];
@@ -364,7 +364,7 @@ aside{display:flex;flex-direction:column;gap:12px;min-width:0}
     ["이웃집 토토로",1988,"일본","애니메이션",1],["살인의 추억",2003,"한국","범죄",1],["인터스텔라",2014,"미국","SF",1],
     ["극한직업",2019,"한국","코미디",1],["어벤져스",2012,"미국","액션",1],["러브레터",1995,"일본","로맨스",1],
     ["범죄도시",2017,"한국","액션",1],["겨울왕국",2013,"미국","애니메이션",1],["부산행",2016,"한국","액션",1]];
-  const toPool = a => a.map(r => ({ t:r[0], y:r[1], c:r[2], g:r[3], k: r[4] === 2 || r[4] === 3 ? r[4] : 1, ans:norm(r[0]) }));   // 정답은 제목 전체만 인정한다 (부제를 뺀 앞 제목은 인정하지 않음)
+  const toPool = a => a.map(r => ({ t:r[0], y:r[1], c:r[2], g:r[3], k: r[4] === 2 || r[4] === 3 || r[4] === 4 ? r[4] : 1, ans:norm(r[0]), ans2: r[0].indexOf("&") >= 0 ? norm(r[0].replace(/&/g, "앤")) : "" }));   // ans2: 제목의 &를 "앤"으로 읽어 쓴 답도 인정   // 정답은 제목 전체만 인정한다 (부제를 뺀 앞 제목은 인정하지 않음)
 
   // ── 공통 상태 ────────────────────────────────────────
   let role = null, code = null, peer = null;
@@ -516,7 +516,7 @@ aside{display:flex;flex-direction:column;gap:12px;min-width:0}
   function say(pid, text){
     const p = players[pid], x = String(text || "").trim().slice(0, 200); if (!p || !x) return;
     const now = Date.now(), r = round, v = norm(x);
-    const hit = !!(r && v && phaseOf(r, now) === "play" && isAnswer(v, r.q.ans));
+    const hit = !!(r && v && phaseOf(r, now) === "play" && (isAnswer(v, r.q.ans) || (r.q.ans2 && isAnswer(v, r.q.ans2))));
     const m = { t:now, x, pid, nick:p.nick }; if (hit) m.ok = true; addChat(m);
     if (!hit) { if (SKIP_WORDS.indexOf(x.toLowerCase()) >= 0) voteSkip(pid); return; }
     // 정답 순간: 걸린 시간, 힌트 없이 맞혔는지, 몇 문제 연속인지 같이 알린다
